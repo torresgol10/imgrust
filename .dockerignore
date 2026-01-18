@@ -1,0 +1,15 @@
+target/
+.git/
+.gitignore
+.env
+README.md
+task.md
+implementation_plan.md
+walkthrough.md
+roadmap.md
+Dockerfile
+docker-compose.yml
+brain/
+scratch/
+**/*.exe
+**/*.pdb

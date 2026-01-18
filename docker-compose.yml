@@ -1,0 +1,14 @@
+services:
+  image-service:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - RUST_LOG=info
+      - IMGSVC_INSECURE=true
+      # Uncomment to use signing in docker
+      # - IMGSVC_KEY=deadbeef
+      # - IMGSVC_SALT=cafebabe
+    restart: unless-stopped
+    cpus: 1.0
+    mem_limit: 512m

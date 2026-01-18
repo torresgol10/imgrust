@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Service Sress Test</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: #111;
+            color: white;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 16px;
+        }
+
+        .card {
+            background: #222;
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 4px;
+            background: #333;
+            display: block;
+        }
+
+        .status {
+            font-size: 12px;
+            color: #888;
+            margin-top: 8px;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Parallel Stress Test (50 Images)</h1>
+    <div class="grid" id="gallery"></div>
+
+    <script>
+        const gallery = document.getElementById('gallery');
+        const serviceUrl = 'http://localhost:3000/process';
+
+        // Random keywords for unsplash to get variety
+        const terms = ['nature', 'water', 'fire', 'air', 'earth', 'space', 'city', 'tech', 'code', 'rust'];
+
+        function createUrl(i) {
+            // Using different params to safely bust cache both on Unsplash and our browser
+            const unsplashUrl = `https://picsum.photos/800/600?random=${i}`;
+            // Point to OUR local service
+            return `${serviceUrl}?url=${encodeURIComponent(unsplashUrl)}&w=400&format=webp&q=75`;
+        }
+
+        // Generate 50 images
+        for (let i = 0; i < 50; i++) {
+            const div = document.createElement('div');
+            div.className = 'card';
+
+            const img = document.createElement('img');
+            img.loading = "lazy"; // Changed to eager to force parallel request or keep lazy? 
+            // Validating stress: let's use eager or simply let them load as they appear. 
+            // To force massive concurrency, we might want 'eager' but lazy is better for UI.
+            // Let's stick to default/lazy but since they are all 200px, many will be in viewport.
+            img.alt = `Image ${i}`;
+
+            const start = performance.now();
+            img.onload = () => {
+                const time = (performance.now() - start).toFixed(0);
+                stats.innerText = `Loaded in ${time}ms`;
+                stats.style.color = '#4f4';
+            };
+            img.onerror = () => {
+                stats.innerText = 'Failed';
+                stats.style.color = '#f44';
+            };
+
+            // Set src LAST to ensure listeners are ready
+            img.src = createUrl(i);
+
+            const stats = document.createElement('div');
+            stats.className = 'status';
+            stats.innerText = 'Loading...';
+
+            div.appendChild(img);
+            div.appendChild(stats);
+            gallery.appendChild(div);
+        }
+    </script>
+</body>
+
+</html>
