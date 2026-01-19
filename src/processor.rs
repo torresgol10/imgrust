@@ -5,7 +5,7 @@ use crate::params::{ImageFormat, ProcessParams};
 use crate::watermark::{apply_watermark, WatermarkConfig};
 use bytes::Bytes;
 use image::imageops::FilterType;
-use image::ImageOutputFormat;
+// use image::ImageOutputFormat; // Removed in 0.25
 use std::io::Cursor;
 use std::time::Instant;
 use tracing::info;
@@ -201,13 +201,25 @@ pub async fn process_image(
 
         } else {
              let mut buffer = Cursor::new(Vec::new());
-             let (out_fmt, c_type) = match format_param {
-                ImageFormat::WebP => (ImageOutputFormat::WebP, "image/webp"),
-                ImageFormat::Png => (ImageOutputFormat::Png, "image/png"),
-                ImageFormat::Jpeg => (ImageOutputFormat::Jpeg(quality), "image/jpeg"),
-                _ => (ImageOutputFormat::WebP, "image/webp"),
+             let c_type = match format_param {
+                ImageFormat::WebP => {
+                    img.write_to(&mut buffer, image::ImageFormat::WebP)?;
+                    "image/webp"
+                },
+                ImageFormat::Png => {
+                    img.write_to(&mut buffer, image::ImageFormat::Png)?;
+                    "image/png"
+                },
+                ImageFormat::Jpeg => {
+                    let mut encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut buffer, quality);
+                    encoder.encode_image(&img)?;
+                    "image/jpeg"
+                },
+                _ => {
+                    img.write_to(&mut buffer, image::ImageFormat::WebP)?;
+                    "image/webp"
+                },
             };
-            img.write_to(&mut buffer, out_fmt)?;
             info!("Encode time: {:.2?}", encode_start.elapsed());
             (buffer.into_inner(), c_type.to_string())
         };
